@@ -1,5 +1,5 @@
 /**
- * Frame side of the host <-> remote bridge (security-wiki-gate T07, isolation trial).
+ * Frame side of the host <-> remote bridge (security-wiki-gate T07/T08).
  *
  * The website shows this app in a sandboxed <iframe> on the app's own origin, so the app cannot
  * read the website's cookies, storage or page. Everything it needs from the website goes through
@@ -44,7 +44,7 @@ type HostMessage =
   | InitMessage
   | { type: 'props'; props: Props; fns: string[] }
   | { type: 'state'; state: Record<string, unknown> }
-  | { type: 'call:result'; id: number; ok: boolean; value?: unknown; error?: string }
+  | { type: 'call:result'; id: number; ok: boolean; value?: unknown; error?: string; reason?: string }
   | { type: 'api:result'; id: number; ok: boolean; status?: number; contentType?: string; body?: string; error?: string }
 
 export interface ConnectOptions {
@@ -188,7 +188,11 @@ export function connectToHost({ onProps, bus }: ConnectOptions): void {
         const p = pending.get(data.id)
         if (!p) return
         pending.delete(data.id)
-        if (!data.ok) p.reject(new Error(data.error ?? 'Request refused by the website.'))
+        if (!data.ok) {
+          const err = new Error(data.error ?? 'Request refused by the website.') as Error & { reason?: string }
+          if (data.type === 'call:result' && typeof data.reason === 'string') err.reason = data.reason
+          p.reject(err)
+        }
         else p.resolve(data.type === 'call:result' ? data.value : data)
         break
       }
