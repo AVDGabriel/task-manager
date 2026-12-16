@@ -21,8 +21,8 @@
   },
   "dependencies": {
     "@avdgabriel/i18n": "^0.1.0",
+    "@avdgabriel/styleguide": "0.16.0",
     "@prisma/client": "^5.22.0",
-    "lucide-react": "^0.460.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

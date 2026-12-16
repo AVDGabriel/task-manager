@@ -144,4 +144,24 @@ describe('TaskManager Fluent MFE Remote', () => {
     const [, init] = (global.fetch as any).mock.calls[0]
     expect(new Headers(init?.headers).get('X-Firebase-Id-Token')).toBeNull()
   })
+
+  it('uses styleguide controls only (no native buttons, inputs, selects or textareas)', async () => {
+    const { container } = render(<TaskManager initialUserId="test-user" initialTasks={MOCK_TASKS} />)
+    fireEvent.click(screen.getByText('Review Rsbuild Module Federation configuration'))
+    await waitFor(() => expect(screen.getByText('Steps')).toBeInTheDocument())
+
+    expect(container.querySelectorAll('button, input, select, textarea')).toHaveLength(0)
+    expect(container.querySelectorAll('sg-button').length).toBeGreaterThan(5)
+    expect(container.querySelector('sg-textarea')).not.toBeNull()
+  })
+
+  it('adds a task when Enter is pressed in the quick-add field', async () => {
+    render(<TaskManager initialUserId="test-user" initialTasks={MOCK_TASKS} />)
+
+    const input = screen.getByPlaceholderText('Add a task')
+    fireEvent.change(input, { target: { value: 'Water the plants' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() => expect(screen.getByText('Water the plants')).toBeInTheDocument())
+  })
 })

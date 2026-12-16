@@ -4,6 +4,7 @@ import { getMFEBus } from '@avdgabriel/mfe-bus'
 import App from './App'
 import { TaskManager } from './TaskManager'
 import { connectToHost, isFramed } from './frame/hostBridge'
+import '@avdgabriel/styleguide/tokens.css' // the host provides these when mounted
 import './index.css'
 
 const rootEl = document.getElementById('root')

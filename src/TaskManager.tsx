@@ -1,24 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import {
-  Sun,
-  Star,
-  Calendar,
-  CheckSquare,
-  Plus,
-  Trash2,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  X,
-  Search,
-  ArrowUpDown,
-  Menu,
-  Folder,
-} from 'lucide-react'
+import '@avdgabriel/styleguide' // registers <sg-*> custom elements
 import { getMFEBus } from '@avdgabriel/mfe-bus'
 import { useI18n } from '@avdgabriel/i18n/react'
 import { I18N_OPTIONS } from './i18n'
 import { Task, TaskStep, SmartListId, SortMode } from './types'
+import { Icon, SgInputField, SgSelectField, SgTextareaField } from './sg'
 import './index.css'
 
 // Resolve MFE bus instance (supports both shared @avdgabriel/mfe-bus and legacy window.__MFE_BUS__)
@@ -720,13 +706,13 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
     activeList !== 'planned' &&
     activeList !== 'tasks'
 
-  // Active list title & theme icon
+  // Active list title & icon
   const listMeta = useMemo(() => {
     switch (activeList) {
       case 'my-day':
         return {
           title: tr('task-manager.list.my-day'),
-          icon: <Sun className="w-6 h-6 text-amber-500 dark:text-amber-400 shrink-0" />,
+          icon: <Icon name="sun" size={24} className="text-sg-warning shrink-0" />,
           subtitle: new Intl.DateTimeFormat(locale, {
             weekday: 'long',
             month: 'long',
@@ -736,54 +722,77 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
       case 'important':
         return {
           title: tr('task-manager.list.important'),
-          icon: <Star className="w-6 h-6 text-teal-600 dark:text-teal-400 fill-teal-600 dark:fill-teal-400 shrink-0" />,
+          icon: <Icon name="star" size={24} filled className="text-sg-primary shrink-0" />,
           subtitle: tr('task-manager.list.subtitle.important'),
         }
       case 'planned':
         return {
           title: tr('task-manager.list.planned'),
-          icon: <Calendar className="w-6 h-6 text-teal-600 dark:text-teal-400 shrink-0" />,
+          icon: <Icon name="calendar" size={24} className="text-sg-primary shrink-0" />,
           subtitle: tr('task-manager.list.subtitle.planned'),
         }
       case 'tasks':
         return {
           title: tr('task-manager.list.tasks'),
-          icon: <CheckSquare className="w-6 h-6 text-teal-600 dark:text-teal-500 shrink-0" />,
+          icon: <Icon name="square-check" size={24} className="text-sg-primary shrink-0" />,
           subtitle: tr('task-manager.list.subtitle.tasks'),
         }
       default:
         return {
           title: activeList,
-          icon: <Folder className="w-6 h-6 text-teal-600 dark:text-teal-400 shrink-0" />,
+          icon: <Icon name="folder" size={24} className="text-sg-primary shrink-0" />,
           subtitle: tr('task-manager.list.subtitle.custom'),
         }
     }
   }, [activeList, tr, locale])
 
+  const createList = () => {
+    const trimmed = newListName.trim()
+    if (!trimmed) return
+    const nextLists = Array.from(new Set([...customLists, trimmed]))
+    saveListsLocally(nextLists)
+    setActiveList(trimmed)
+    setNewListName('')
+    setIsAddingList(false)
+  }
+
+  const moveToList = (taskId: string, nextList: string) => {
+    const updated = tasks.map((t) => (t.id === taskId ? { ...t, listName: nextList } : t))
+    saveTasksLocally(updated)
+    apiFetch(`${apiBaseUrl}/api/tasks`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: taskId, listName: nextList }),
+    }).catch(() => {})
+  }
+
   return (
-    <div className={theme === 'dark' ? 'mfe-task-manager dark h-full w-full' : 'mfe-task-manager h-full w-full'}>
-      <div className="flex h-full min-h-[700px] w-full bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 overflow-hidden font-sans rounded-2xl border border-zinc-200 dark:border-zinc-800/80 shadow-xl ring-1 ring-zinc-900/5 dark:ring-white/10 transition-colors">
+    <div
+      data-theme={theme}
+      className={theme === 'dark' ? 'mfe-task-manager dark h-full w-full' : 'mfe-task-manager h-full w-full'}
+    >
+      <div className="flex h-full min-h-[700px] w-full bg-sg-bg text-sg-text overflow-hidden font-sans rounded-2xl border border-sg-border shadow-xl transition-colors">
         {/* 1. SIDEBAR */}
         <aside
           className={`${
             sidebarOpen ? 'w-64 md:w-72' : 'w-0'
-          } transition-all duration-300 ease-in-out shrink-0 bg-zinc-50/90 dark:bg-zinc-900/90 border-r border-zinc-200 dark:border-zinc-800/80 flex flex-col justify-between overflow-hidden`}
+          } transition-all duration-300 ease-in-out shrink-0 bg-sg-surface border-r border-sg-border flex flex-col justify-between overflow-hidden`}
         >
           <div className="p-4 space-y-6 flex-1 overflow-y-auto">
             {/* User Account / Status */}
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800/60">
+            <div className="flex items-center justify-between pb-3 border-b border-sg-border">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-teal-500/10 dark:bg-teal-500/15 border border-teal-500/20 dark:border-teal-400/20 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
-                  <CheckSquare className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-full bg-teal-500/10 border border-teal-500/20 text-sg-primary flex items-center justify-center shrink-0">
+                  <Icon name="square-check" />
                 </div>
                 <div className="overflow-hidden min-w-0">
-                  <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-100 truncate">
+                  <div className="text-sm font-semibold truncate">
                     {userEmail || tr('task-manager.sidebar.default-user')}
                   </div>
-                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+                  <div className="text-[11px] text-sg-text-muted flex items-center gap-1.5">
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        isOnlineBackend ? 'bg-teal-500 dark:bg-teal-400' : 'bg-amber-500 dark:bg-amber-400'
+                        isOnlineBackend ? 'bg-sg-success' : 'bg-sg-warning'
                       }`}
                     />
                     <span className="truncate">
@@ -796,172 +805,105 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
             {/* Smart Lists */}
             <nav className="space-y-1">
-              <button
+              <NavItem
+                active={activeList === 'my-day'}
+                icon={<Icon name="sun" className="text-sg-warning shrink-0" />}
+                label={tr('task-manager.list.my-day')}
+                count={counts.myDay}
                 onClick={() => setActiveList('my-day')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeList === 'my-day'
-                    ? 'bg-teal-500/10 dark:bg-zinc-800 text-teal-600 dark:text-teal-400 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Sun className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
-                  <span>{tr('task-manager.list.my-day')}</span>
-                </div>
-                {counts.myDay > 0 && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                    {counts.myDay}
-                  </span>
-                )}
-              </button>
-
-              <button
+              />
+              <NavItem
+                active={activeList === 'important'}
+                icon={<Icon name="star" className="text-sg-primary shrink-0" />}
+                label={tr('task-manager.list.important')}
+                count={counts.important}
                 onClick={() => setActiveList('important')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeList === 'important'
-                    ? 'bg-teal-500/10 dark:bg-zinc-800 text-teal-600 dark:text-teal-400 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Star className="w-4 h-4 text-teal-600 dark:text-teal-400 fill-teal-500/20 dark:fill-teal-400/20 shrink-0" />
-                  <span>{tr('task-manager.list.important')}</span>
-                </div>
-                {counts.important > 0 && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                    {counts.important}
-                  </span>
-                )}
-              </button>
-
-              <button
+              />
+              <NavItem
+                active={activeList === 'planned'}
+                icon={<Icon name="calendar" className="text-sg-primary shrink-0" />}
+                label={tr('task-manager.list.planned')}
+                count={counts.planned}
                 onClick={() => setActiveList('planned')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeList === 'planned'
-                    ? 'bg-teal-500/10 dark:bg-zinc-800 text-teal-600 dark:text-teal-400 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
-                  <span>{tr('task-manager.list.planned')}</span>
-                </div>
-                {counts.planned > 0 && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                    {counts.planned}
-                  </span>
-                )}
-              </button>
-
-              <button
+              />
+              <NavItem
+                active={activeList === 'tasks'}
+                icon={<Icon name="square-check" className="text-sg-primary shrink-0" />}
+                label={tr('task-manager.list.tasks')}
+                count={counts.tasks}
                 onClick={() => setActiveList('tasks')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeList === 'tasks'
-                    ? 'bg-teal-500/10 dark:bg-zinc-800 text-teal-600 dark:text-teal-400 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <CheckSquare className="w-4 h-4 text-teal-600 dark:text-teal-500 shrink-0" />
-                  <span>{tr('task-manager.list.tasks')}</span>
-                </div>
-                {counts.tasks > 0 && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                    {counts.tasks}
-                  </span>
-                )}
-              </button>
+              />
             </nav>
 
             {/* Custom Lists Section */}
-            <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/60 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider px-2">
+            <div className="pt-4 border-t border-sg-border space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-sg-text-muted uppercase tracking-wider pl-2">
                 <span>{tr('task-manager.list.lists')}</span>
-                <button
+                <sg-button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setIsAddingList(true)}
-                  className="hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
                   title={tr('task-manager.list.add')}
+                  aria-label={tr('task-manager.list.add')}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
+                  <Icon name="plus" size={14} />
+                </sg-button>
               </div>
 
               {isAddingList && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
-                    const trimmed = newListName.trim()
-                    if (trimmed) {
-                      const nextLists = Array.from(new Set([...customLists, trimmed]))
-                      saveListsLocally(nextLists)
-                      setActiveList(trimmed)
-                      setNewListName('')
-                      setIsAddingList(false)
-                    }
+                    createList()
                   }}
                   className="flex items-center gap-1.5 px-2"
                 >
-                  <input
-                    type="text"
-                    placeholder={tr('task-manager.list.name-placeholder')}
-                    value={newListName}
-                    onChange={(e) => setNewListName(e.target.value)}
-                    autoFocus
-                    className="w-full bg-white dark:bg-zinc-800/80 text-xs px-2 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-teal-500"
-                  />
-                  <button
-                    type="button"
+                  <div className="flex-1 min-w-0">
+                    <SgInputField
+                      placeholder={tr('task-manager.list.name-placeholder')}
+                      aria-label={tr('task-manager.list.name-placeholder')}
+                      value={newListName}
+                      onValue={setNewListName}
+                      onEnter={createList}
+                      autofocus
+                    />
+                  </div>
+                  <sg-button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setIsAddingList(false)}
-                    className="p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                    title={tr('task-manager.quick.cancel')}
+                    aria-label={tr('task-manager.quick.cancel')}
                   >
-                    <X className="w-3 h-3" />
-                  </button>
+                    <Icon name="x" size={14} />
+                  </sg-button>
                 </form>
               )}
 
               <div className="space-y-1">
                 {customLists.map((name) => {
-                  const count = tasks.filter(
-                    (t) => t.listName === name && !t.completed,
-                  ).length
+                  const count = tasks.filter((t) => t.listName === name && !t.completed).length
                   return (
-                    <div
-                      key={name}
-                      onClick={() => setActiveList(name)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          setActiveList(name)
-                        }
-                      }}
-                      className={`group w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                        activeList === name
-                          ? 'bg-teal-500/10 dark:bg-zinc-800 text-teal-600 dark:text-teal-400 font-semibold'
-                          : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50 hover:text-zinc-900 dark:hover:text-zinc-100'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 truncate min-w-0">
-                        <Folder className="w-4 h-4 text-zinc-400 dark:text-zinc-400 shrink-0" />
-                        <span className="truncate">{name}</span>
+                    <div key={name} className="group flex items-center gap-1">
+                      <div className="flex-1 min-w-0">
+                        <NavItem
+                          active={activeList === name}
+                          icon={<Icon name="folder" className="text-sg-text-muted shrink-0" />}
+                          label={name}
+                          count={count}
+                          onClick={() => setActiveList(name)}
+                        />
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                        {count > 0 && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                            {count}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteList(name, e)}
-                          title={tr('task-manager.list.delete', { name })}
-                          aria-label={tr('task-manager.list.delete', { name })}
-                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-700/60 transition-all"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <sg-button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e: React.MouseEvent) => handleDeleteList(name, e)}
+                        title={tr('task-manager.list.delete', { name })}
+                        aria-label={tr('task-manager.list.delete', { name })}
+                        class="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                      >
+                        <Icon name="trash" size={14} />
+                      </sg-button>
                     </div>
                   )
                 })}
@@ -971,168 +913,156 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         </aside>
 
         {/* 2. MAIN TASK VIEW */}
-        <main className="flex-1 flex flex-col min-w-0 bg-white dark:bg-zinc-950 overflow-hidden transition-colors">
+        <main className="flex-1 flex flex-col min-w-0 bg-sg-bg overflow-hidden transition-colors">
           {/* Top Control Bar */}
-          <div className="p-4 md:p-6 pb-2 border-b border-zinc-200 dark:border-zinc-800/60 flex items-center justify-between gap-2">
+          <div className="p-4 md:p-6 pb-2 border-b border-sg-border flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <button
+              <sg-button
+                variant="ghost"
                 onClick={() => setSidebarOpen((v) => !v)}
-                className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition-colors shrink-0"
                 title={tr('task-manager.toolbar.toggle-sidebar')}
+                aria-label={tr('task-manager.toolbar.toggle-sidebar')}
               >
-                <Menu className="w-5 h-5" />
-              </button>
+                <Icon name="menu" size={20} />
+              </sg-button>
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
                   {listMeta.icon}
-                  <h1 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight truncate">
-                    {listMeta.title}
-                  </h1>
+                  <h1 className="text-2xl font-bold tracking-tight truncate m-0">{listMeta.title}</h1>
                   {isCustomActiveList && (
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteList(activeList, e)}
+                    <sg-button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e: React.MouseEvent) => handleDeleteList(activeList, e)}
                       title={tr('task-manager.list.delete', { name: activeList })}
                       aria-label={tr('task-manager.list.delete', { name: activeList })}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition-colors shrink-0"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Icon name="trash" />
+                    </sg-button>
                   )}
                 </div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  {listMeta.subtitle}
-                </p>
+                <p className="text-xs text-sg-text-muted mt-0.5 mb-0">{listMeta.subtitle}</p>
               </div>
             </div>
 
             {/* Search & Sort Controls */}
             <div className="flex items-center gap-2 shrink-0">
-              <div className="relative hidden sm:block">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500" />
-                <input
-                  type="text"
+              <div className="hidden sm:flex items-center gap-1 w-56">
+                <SgInputField
                   placeholder={tr('task-manager.toolbar.search')}
+                  aria-label={tr('task-manager.toolbar.search')}
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="bg-zinc-50 dark:bg-zinc-900/80 text-xs text-zinc-800 dark:text-zinc-200 pl-9 pr-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 focus:outline-none focus:border-teal-500 w-44 focus:w-60 transition-all placeholder-zinc-400 dark:placeholder-zinc-500"
+                  onValue={setSearchQuery}
+                  prefixIcon="search"
+                  style={{ flex: 1 }}
                 />
                 {searchQuery && (
-                  <button
+                  <sg-button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
+                    title={tr('task-manager.drawer.clear')}
+                    aria-label={tr('task-manager.drawer.clear')}
                   >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                    <Icon name="x" size={14} />
+                  </sg-button>
                 )}
               </div>
 
               {/* Sort Selector */}
-              <div className="relative">
-                <select
-                  value={sortMode}
-                  onChange={(e) => setSortMode(e.target.value as SortMode)}
-                  className="bg-zinc-50 dark:bg-zinc-900 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-2 pr-6 appearance-none focus:outline-none focus:border-teal-500 cursor-pointer"
-                >
-                  <option value="default">{tr('task-manager.sort.default')}</option>
-                  <option value="importance">{tr('task-manager.sort.importance')}</option>
-                  <option value="dueDate">{tr('task-manager.sort.due-date')}</option>
-                  <option value="alphabetical">{tr('task-manager.sort.alphabetical')}</option>
-                  <option value="creationDate">{tr('task-manager.sort.creation-date')}</option>
-                </select>
-                <ArrowUpDown className="w-3 h-3 absolute right-2 top-3 pointer-events-none text-zinc-400" />
-              </div>
+              <SgSelectField
+                value={sortMode}
+                onValue={(v) => setSortMode(v as SortMode)}
+                aria-label={tr('task-manager.sort.default')}
+              >
+                <option value="default">{tr('task-manager.sort.default')}</option>
+                <option value="importance">{tr('task-manager.sort.importance')}</option>
+                <option value="dueDate">{tr('task-manager.sort.due-date')}</option>
+                <option value="alphabetical">{tr('task-manager.sort.alphabetical')}</option>
+                <option value="creationDate">{tr('task-manager.sort.creation-date')}</option>
+              </SgSelectField>
             </div>
           </div>
 
           {/* Task Scroll Container */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-            {/* Quick Add Bar (Microsoft To-Do Fluent Style) */}
+            {/* Quick Add Bar */}
             <div
-              className={`transition-all rounded-xl border bg-zinc-50/70 dark:bg-zinc-900/90 shadow-sm ${
-                quickAddFocused
-                  ? 'border-teal-500/70 ring-1 ring-teal-500/30 bg-white dark:bg-zinc-900'
-                  : 'border-zinc-200/80 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700/80'
+              className={`transition-all rounded-xl border bg-sg-surface shadow-sm ${
+                quickAddFocused ? 'border-teal-500/70 ring-1 ring-teal-500/30' : 'border-sg-border'
               }`}
             >
-              <form onSubmit={handleCreateTask} className="p-3">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  handleCreateTask()
+                }}
+                className="p-3"
+              >
+                <div className="flex items-center gap-2">
+                  <sg-button
+                    variant="ghost"
                     onClick={() => handleCreateTask()}
-                    className="text-zinc-400 dark:text-zinc-500 hover:text-teal-600 dark:hover:text-teal-400 transition-colors shrink-0"
+                    title={tr('task-manager.quick.add')}
+                    aria-label={tr('task-manager.quick.add')}
                   >
-                    <Plus className="w-5 h-5" />
-                  </button>
-                  <input
-                    type="text"
-                    placeholder={tr('task-manager.quick.placeholder')}
-                    value={quickTitle}
-                    onChange={(e) => setQuickTitle(e.target.value)}
-                    onFocus={() => setQuickAddFocused(true)}
-                    className="w-full bg-transparent text-sm text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
-                  />
+                    <Icon name="plus" size={20} />
+                  </sg-button>
+                  <div className="flex-1 min-w-0">
+                    <SgInputField
+                      placeholder={tr('task-manager.quick.placeholder')}
+                      aria-label={tr('task-manager.quick.placeholder')}
+                      value={quickTitle}
+                      onValue={setQuickTitle}
+                      onEnter={() => handleCreateTask()}
+                      onFocus={() => setQuickAddFocused(true)}
+                    />
+                  </div>
                 </div>
 
-                {/* Quick Actions tray shown when typing or focused */}
+                {/* Quick Actions tray shown when focused */}
                 {quickAddFocused && (
-                  <div className="mt-3 pt-3 border-t border-zinc-200 dark:border-zinc-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="mt-3 pt-3 border-t border-sg-border flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {/* Due date picker */}
-                      <input
+                      <SgInputField
                         type="date"
+                        aria-label={tr('task-manager.drawer.due-date')}
                         value={quickDueDate}
-                        onChange={(e) => setQuickDueDate(e.target.value)}
-                        className="bg-white dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 rounded px-2 py-1 focus:outline-none focus:border-teal-500"
+                        onValue={setQuickDueDate}
                       />
-
-                      {/* Quick In My Day */}
-                      <button
-                        type="button"
-                        onClick={() => setQuickInMyDay((v) => !v)}
-                        className={`px-2.5 py-1 rounded flex items-center gap-1.5 border transition-colors ${
-                          quickInMyDay
-                            ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40 dark:border-amber-500/50'
-                            : 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                        }`}
-                      >
-                        <Sun className="w-3.5 h-3.5 shrink-0" />
-                        <span>{tr('task-manager.list.my-day')}</span>
-                      </button>
-
-                      {/* Quick Important */}
-                      <button
-                        type="button"
-                        onClick={() => setQuickImportant((v) => !v)}
-                        className={`px-2.5 py-1 rounded flex items-center gap-1.5 border transition-colors ${
-                          quickImportant
-                            ? 'bg-teal-500/15 dark:bg-teal-500/20 text-teal-600 dark:text-teal-300 border-teal-500/40 dark:border-teal-500/50'
-                            : 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                        }`}
-                      >
-                        <Star className="w-3.5 h-3.5 shrink-0" />
-                        <span>{tr('task-manager.list.important')}</span>
-                      </button>
+                      <sg-chip pressed={quickInMyDay || undefined} onClick={() => setQuickInMyDay((v) => !v)}>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon name="sun" size={14} />
+                          {tr('task-manager.list.my-day')}
+                        </span>
+                      </sg-chip>
+                      <sg-chip pressed={quickImportant || undefined} onClick={() => setQuickImportant((v) => !v)}>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon name="star" size={14} filled={quickImportant} />
+                          {tr('task-manager.list.important')}
+                        </span>
+                      </sg-chip>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
+                      <sg-button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           setQuickTitle('')
                           setQuickAddFocused(false)
                         }}
-                        className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 px-2 py-1"
                       >
                         {tr('task-manager.quick.cancel')}
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!quickTitle.trim()}
-                        className="bg-teal-500 hover:bg-teal-600 dark:hover:bg-teal-400 disabled:opacity-40 text-white dark:text-zinc-950 font-semibold px-3 py-1 rounded transition-colors"
+                      </sg-button>
+                      <sg-button
+                        variant="primary"
+                        size="sm"
+                        disabled={!quickTitle.trim() || undefined}
+                        onClick={() => handleCreateTask()}
                       >
                         {tr('task-manager.quick.add')}
-                      </button>
+                      </sg-button>
                     </div>
                   </div>
                 )}
@@ -1147,35 +1077,30 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   onClick={() => setSelectedTaskId(task.id)}
                   className={`group flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
                     selectedTaskId === task.id
-                      ? 'bg-teal-500/5 dark:bg-zinc-900 border-teal-500/50 shadow-sm ring-1 ring-teal-500/20'
-                      : 'bg-white dark:bg-zinc-900/60 border-zinc-200/80 dark:border-zinc-800/80 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700/80'
+                      ? 'bg-teal-500/5 border-teal-500/50 shadow-sm ring-1 ring-teal-500/20'
+                      : 'bg-sg-surface border-sg-border hover:bg-sg-surface-raised'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                    {/* Fluent Circular Checkbox */}
-                    <button
-                      onClick={(e) => handleToggleComplete(task.id, e)}
-                      className="w-5 h-5 rounded-full border border-zinc-400 dark:border-zinc-500 hover:border-teal-500 dark:hover:border-teal-400 flex items-center justify-center transition-all group-hover:scale-105 shrink-0"
+                    <sg-checkbox
+                      onClick={(e: React.MouseEvent) => handleToggleComplete(task.id, e)}
                       title={tr('task-manager.task.mark-completed')}
-                    >
-                      <Check className="w-3 h-3 text-transparent group-hover:text-zinc-400 dark:group-hover:text-zinc-500 transition-colors" />
-                    </button>
+                      aria-label={tr('task-manager.task.mark-completed')}
+                    />
 
-                    {/* Task Title & Metadata Chips */}
+                    {/* Task Title & Metadata */}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm text-zinc-800 dark:text-zinc-100 font-medium truncate">
-                        {task.title}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <div className="text-sm font-medium truncate">{task.title}</div>
+                      <div className="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-sg-text-muted">
                         {task.inMyDay && (
-                          <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                            <Sun className="w-3 h-3 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 text-sg-warning">
+                            <Icon name="sun" size={12} className="shrink-0" />
                             <span>{tr('task-manager.list.my-day')}</span>
                           </span>
                         )}
                         {task.dueDate && (
-                          <span className="inline-flex items-center gap-1.5 text-teal-600 dark:text-teal-400">
-                            <Calendar className="w-3 h-3 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 text-sg-primary">
+                            <Icon name="calendar" size={12} className="shrink-0" />
                             <span>
                               {new Date(task.dueDate).toLocaleDateString(locale, {
                                 month: 'short',
@@ -1193,8 +1118,8 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                           </span>
                         )}
                         {activeList !== task.listName && task.listName && (
-                          <span className="inline-flex items-center gap-1 text-zinc-400 dark:text-zinc-500 truncate">
-                            <span>•</span>
+                          <span className="inline-flex items-center gap-1 truncate">
+                            <Icon name="folder" size={12} className="shrink-0" />
                             <span className="truncate">{task.listName}</span>
                           </span>
                         )}
@@ -1202,78 +1127,52 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     </div>
                   </div>
 
-                  {/* Star Priority Toggle */}
-                  <button
-                    onClick={(e) => handleToggleImportant(task.id, e)}
-                    className="p-1.5 rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-teal-600 dark:hover:text-teal-400 transition-colors shrink-0 ml-2"
+                  <ImportantButton
+                    important={task.important}
                     title={tr('task-manager.task.toggle-important')}
-                  >
-                    <Star
-                      className={`w-4 h-4 transition-transform group-hover:scale-110 ${
-                        task.important
-                          ? 'text-teal-500 dark:text-teal-400 fill-teal-500 dark:fill-teal-400'
-                          : 'text-zinc-400 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400'
-                      }`}
-                    />
-                  </button>
+                    onClick={(e) => handleToggleImportant(task.id, e)}
+                  />
                 </div>
               ))}
 
               {uncompletedTasks.length === 0 && (
-                <div className="py-12 text-center text-zinc-400 dark:text-zinc-500 text-sm">
-                  {tr('task-manager.task.empty')}
-                </div>
+                <sg-empty-state icon="square-check" heading={tr('task-manager.task.empty')} />
               )}
             </div>
 
             {/* Completed Accordion */}
             {completedTasks.length > 0 && (
-              <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/60">
-                <button
-                  onClick={() => setCompletedOpen((v) => !v)}
-                  className="flex items-center gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 mb-2 transition-colors"
-                >
-                  {completedOpen ? (
-                    <ChevronDown className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 shrink-0" />
-                  )}
+              <div className="pt-4 border-t border-sg-border">
+                <sg-button variant="ghost" size="sm" onClick={() => setCompletedOpen((v) => !v)}>
+                  <Icon name={completedOpen ? 'chevron-down' : 'chevron-right'} />
                   <span>{tr('task-manager.task.completed', { count: completedTasks.length })}</span>
-                </button>
+                </sg-button>
 
                 {completedOpen && (
-                  <div className="space-y-1.5 opacity-75">
+                  <div className="space-y-1.5 opacity-75 mt-2">
                     {completedTasks.map((task) => (
                       <div
                         key={task.id}
                         onClick={() => setSelectedTaskId(task.id)}
-                        className="group flex items-center justify-between p-3 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50/60 dark:bg-zinc-900/30 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 transition-all cursor-pointer"
+                        className="group flex items-center justify-between p-3 rounded-xl border border-sg-border bg-sg-surface hover:bg-sg-surface-raised transition-all cursor-pointer"
                       >
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <button
-                            onClick={(e) => handleToggleComplete(task.id, e)}
-                            className="w-5 h-5 rounded-full bg-teal-500 border border-teal-500 flex items-center justify-center transition-all animate-check-pop shrink-0"
+                          <sg-checkbox
+                            checked
+                            onClick={(e: React.MouseEvent) => handleToggleComplete(task.id, e)}
                             title={tr('task-manager.task.mark-incomplete')}
-                          >
-                            <Check className="w-3 h-3 text-white dark:text-zinc-950 stroke-[3]" />
-                          </button>
-                          <span className="text-sm text-zinc-400 dark:text-zinc-400 line-through truncate flex-1">
+                            aria-label={tr('task-manager.task.mark-incomplete')}
+                          />
+                          <span className="text-sm text-sg-text-muted line-through truncate flex-1">
                             {task.title}
                           </span>
                         </div>
 
-                        <button
+                        <ImportantButton
+                          important={task.important}
+                          title={tr('task-manager.task.toggle-important')}
                           onClick={(e) => handleToggleImportant(task.id, e)}
-                          className="p-1 text-zinc-400 dark:text-zinc-600 hover:text-teal-500 dark:hover:text-teal-400 transition-colors ml-2 shrink-0"
-                        >
-                          <Star
-                            className={`w-4 h-4 ${
-                              task.important
-                                ? 'text-teal-500 dark:text-teal-400 fill-teal-500 dark:fill-teal-400'
-                                : 'text-zinc-400 dark:text-zinc-600'
-                            }`}
-                          />
-                        </button>
+                        />
                       </div>
                     ))}
                   </div>
@@ -1285,96 +1184,83 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 
         {/* 3. TASK DETAIL DRAWER */}
         {selectedTask && (
-          <aside className="w-80 md:w-96 shrink-0 bg-zinc-50 dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800/80 flex flex-col justify-between overflow-hidden shadow-2xl transition-all">
+          <aside className="w-80 md:w-96 shrink-0 bg-sg-surface border-l border-sg-border flex flex-col justify-between overflow-hidden shadow-2xl transition-all">
             <div className="p-5 flex-1 overflow-y-auto space-y-6">
               {/* Header: Checkbox + Title + Star + Close */}
-              <div className="flex items-start justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800/60">
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <button
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-sg-border">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <sg-checkbox
+                    key={`${selectedTask.id}-${selectedTask.completed}`}
+                    checked={selectedTask.completed || undefined}
                     onClick={() => handleToggleComplete(selectedTask.id)}
-                    className={`mt-1 w-5 h-5 rounded-full border flex items-center justify-center transition-all shrink-0 ${
+                    title={
                       selectedTask.completed
-                        ? 'bg-teal-500 border-teal-500 text-white dark:text-zinc-950 animate-check-pop'
-                        : 'border-zinc-400 dark:border-zinc-500 hover:border-teal-500 dark:hover:border-teal-400'
-                    }`}
-                  >
-                    {selectedTask.completed && <Check className="w-3 h-3 stroke-[3]" />}
-                  </button>
-                  <input
-                    type="text"
-                    value={selectedTask.title}
-                    onChange={(e) =>
-                      handleUpdateTitle(selectedTask.id, e.target.value)
+                        ? tr('task-manager.task.mark-incomplete')
+                        : tr('task-manager.task.mark-completed')
                     }
-                    className="w-full bg-transparent text-base font-semibold text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-b focus:border-teal-500 pb-0.5"
+                    aria-label={
+                      selectedTask.completed
+                        ? tr('task-manager.task.mark-incomplete')
+                        : tr('task-manager.task.mark-completed')
+                    }
                   />
+                  <div className="flex-1 min-w-0">
+                    <SgInputField
+                      aria-label={tr('task-manager.quick.placeholder')}
+                      value={selectedTask.title}
+                      onValue={(v) => handleUpdateTitle(selectedTask.id, v)}
+                    />
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1 ml-2 shrink-0">
-                  <button
+                <div className="flex items-center gap-1 shrink-0">
+                  <ImportantButton
+                    important={selectedTask.important}
+                    title={tr('task-manager.task.toggle-important')}
                     onClick={() => handleToggleImportant(selectedTask.id)}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-teal-500 dark:hover:text-teal-400"
-                  >
-                    <Star
-                      className={`w-4 h-4 ${
-                        selectedTask.important
-                          ? 'text-teal-500 dark:text-teal-400 fill-teal-500 dark:fill-teal-400'
-                          : 'text-zinc-400'
-                      }`}
-                    />
-                  </button>
-                  <button
+                  />
+                  <sg-button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setSelectedTaskId(null)}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100"
                     title={tr('task-manager.drawer.close')}
+                    aria-label={tr('task-manager.drawer.close')}
                   >
-                    <X className="w-4 h-4" />
-                  </button>
+                    <Icon name="x" />
+                  </sg-button>
                 </div>
               </div>
 
-              {/* Subtasks / Steps Checklist */}
+              {/* Steps */}
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <div className="text-xs font-semibold text-sg-text-muted uppercase tracking-wider">
                   {tr('task-manager.drawer.steps')}
                 </div>
                 <div className="space-y-1.5">
                   {(selectedTask.steps || []).map((step) => (
                     <div
                       key={step.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800"
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-sg-bg border border-sg-border"
                     >
-                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                        <button
-                          onClick={() =>
-                            handleToggleStep(selectedTask.id, step.id)
-                          }
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all shrink-0 ${
-                            step.completed
-                              ? 'bg-teal-500 border-teal-500 text-white dark:text-zinc-950'
-                              : 'border-zinc-400 dark:border-zinc-500 hover:border-teal-500 dark:hover:border-teal-400'
-                          }`}
-                        >
-                          {step.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                        </button>
-                        <span
-                          className={`text-xs truncate ${
-                            step.completed
-                              ? 'line-through text-zinc-400 dark:text-zinc-500'
-                              : 'text-zinc-700 dark:text-zinc-200'
-                          }`}
-                        >
+                      <sg-checkbox
+                        key={`${step.id}-${step.completed}`}
+                        checked={step.completed || undefined}
+                        onClick={() => handleToggleStep(selectedTask.id, step.id)}
+                        class="flex-1 min-w-0"
+                      >
+                        <span className={`text-xs ${step.completed ? 'line-through text-sg-text-muted' : ''}`}>
                           {step.title}
                         </span>
-                      </div>
-                      <button
-                        onClick={() =>
-                          handleDeleteStep(selectedTask.id, step.id)
-                        }
-                        className="text-zinc-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 p-1 shrink-0"
+                      </sg-checkbox>
+                      <sg-button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteStep(selectedTask.id, step.id)}
+                        title={tr('task-manager.drawer.delete-task')}
+                        aria-label={tr('task-manager.drawer.delete-task')}
                       >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
+                        <Icon name="trash" size={12} />
+                      </sg-button>
                     </div>
                   ))}
 
@@ -1386,100 +1272,81 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     }}
                     className="flex items-center gap-2 pt-1"
                   >
-                    <Plus className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
-                    <input
-                      type="text"
-                      placeholder={tr('task-manager.drawer.next-step')}
-                      value={newStepTitle}
-                      onChange={(e) => setNewStepTitle(e.target.value)}
-                      className="w-full bg-transparent text-xs text-zinc-700 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
-                    />
+                    <div className="flex-1 min-w-0">
+                      <SgInputField
+                        placeholder={tr('task-manager.drawer.next-step')}
+                        aria-label={tr('task-manager.drawer.next-step')}
+                        value={newStepTitle}
+                        onValue={setNewStepTitle}
+                        onEnter={() => handleAddStep(selectedTask.id, newStepTitle)}
+                        prefixIcon="plus"
+                      />
+                    </div>
                     {newStepTitle && (
-                      <button
-                        type="submit"
-                        className="text-xs text-teal-600 dark:text-teal-400 font-semibold hover:underline shrink-0"
+                      <sg-button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleAddStep(selectedTask.id, newStepTitle)}
                       >
                         {tr('task-manager.drawer.add')}
-                      </button>
+                      </sg-button>
                     )}
                   </form>
                 </div>
               </div>
 
-              {/* Quick Action Tiles (Microsoft To-Do style cards) */}
+              {/* Quick Action Tiles */}
               <div className="space-y-2">
-                {/* Add to My Day Tile */}
-                <button
+                {/* Add to My Day */}
+                <sg-button
+                  variant={selectedTask.inMyDay ? 'outline' : 'secondary'}
+                  block
                   onClick={() => handleToggleMyDay(selectedTask.id)}
-                  className={`w-full flex items-center justify-between p-3 rounded-xl border text-xs font-medium transition-colors ${
-                    selectedTask.inMyDay
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-300'
-                      : 'bg-white dark:bg-zinc-800/40 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                  }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Sun className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
-                    <span>
-                      {selectedTask.inMyDay ? tr('task-manager.drawer.added-to-my-day') : tr('task-manager.drawer.add-to-my-day')}
+                  <span className="flex items-center justify-between gap-2.5" style={{ flex: 1 }}>
+                    <span className="flex items-center gap-2.5">
+                      <Icon name="sun" className="text-sg-warning shrink-0" />
+                      <span>
+                        {selectedTask.inMyDay
+                          ? tr('task-manager.drawer.added-to-my-day')
+                          : tr('task-manager.drawer.add-to-my-day')}
+                      </span>
                     </span>
-                  </div>
-                  {selectedTask.inMyDay && <Check className="w-3.5 h-3.5 shrink-0" />}
-                </button>
+                    {selectedTask.inMyDay && <Icon name="check" size={14} className="shrink-0" />}
+                  </span>
+                </sg-button>
 
-                {/* Due Date Tile */}
-                <div className="p-3 rounded-xl bg-white dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 space-y-1.5">
+                {/* Due Date */}
+                <div className="p-3 rounded-xl bg-sg-bg border border-sg-border text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <Calendar className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                      <Icon name="calendar" className="text-sg-primary shrink-0" />
                       <span>{tr('task-manager.drawer.due-date')}</span>
                     </div>
                     {selectedTask.dueDate && (
-                      <button
-                        onClick={() => handleUpdateDueDate(selectedTask.id, null)}
-                        className="text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
-                      >
+                      <sg-button variant="link" size="sm" onClick={() => handleUpdateDueDate(selectedTask.id, null)}>
                         {tr('task-manager.drawer.clear')}
-                      </button>
+                      </sg-button>
                     )}
                   </div>
-                  <input
+                  <SgInputField
                     type="date"
-                    value={
-                      selectedTask.dueDate
-                        ? new Date(selectedTask.dueDate).toISOString().slice(0, 10)
-                        : ''
-                    }
-                    onChange={(e) =>
-                      handleUpdateDueDate(
-                        selectedTask.id,
-                        e.target.value ? new Date(e.target.value).toISOString() : null,
-                      )
-                    }
-                    className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2 py-1.5 text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-teal-500"
+                    aria-label={tr('task-manager.drawer.due-date')}
+                    value={selectedTask.dueDate ? new Date(selectedTask.dueDate).toISOString().slice(0, 10) : ''}
+                    onValue={(v) => handleUpdateDueDate(selectedTask.id, v ? new Date(v).toISOString() : null)}
                   />
                 </div>
 
-                {/* Category / List Picker */}
-                <div className="p-3 rounded-xl bg-white dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                {/* List Picker */}
+                <div className="p-3 rounded-xl bg-sg-bg border border-sg-border text-xs flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <Folder className="w-4 h-4 text-zinc-400 shrink-0" />
-                    <span>{tr('task-manager.drawer.list')}</span>
+                    <Icon name="folder" className="text-sg-text-muted shrink-0" />
+                    <span className="whitespace-nowrap">{tr('task-manager.drawer.list')}</span>
                   </div>
-                  <select
+                  <SgSelectField
                     value={selectedTask.listName}
-                    onChange={(e) => {
-                      const nextList = e.target.value
-                      const updated = tasks.map((t) =>
-                        t.id === selectedTask.id ? { ...t, listName: nextList } : t,
-                      )
-                      saveTasksLocally(updated)
-                      apiFetch(`${apiBaseUrl}/api/tasks`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: selectedTask.id, listName: nextList }),
-                      }).catch(() => {})
-                    }}
-                    className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded px-2 py-1 text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-teal-500"
+                    onValue={(v) => moveToList(selectedTask.id, v)}
+                    aria-label={tr('task-manager.drawer.list')}
                   >
                     <option value="Tasks">{tr('task-manager.list.tasks')}</option>
                     {customLists.map((cl) => (
@@ -1487,29 +1354,27 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         {cl}
                       </option>
                     ))}
-                  </select>
+                  </SgSelectField>
                 </div>
               </div>
 
-              {/* Notes Section */}
+              {/* Notes */}
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <div className="text-xs font-semibold text-sg-text-muted uppercase tracking-wider">
                   {tr('task-manager.drawer.notes')}
                 </div>
-                <textarea
+                <SgTextareaField
                   rows={5}
                   placeholder={tr('task-manager.drawer.notes-placeholder')}
+                  aria-label={tr('task-manager.drawer.notes')}
                   value={selectedTask.notes || ''}
-                  onChange={(e) =>
-                    handleUpdateNotes(selectedTask.id, e.target.value)
-                  }
-                  className="w-full bg-white dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 text-xs text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-teal-500 resize-none"
+                  onValue={(v) => handleUpdateNotes(selectedTask.id, v)}
                 />
               </div>
             </div>
 
             {/* Drawer Footer */}
-            <div className="p-4 border-t border-zinc-200 dark:border-zinc-800/60 flex items-center justify-between text-xs text-zinc-500">
+            <div className="p-4 border-t border-sg-border flex items-center justify-between text-xs text-sg-text-muted">
               <span>
                 {tr('task-manager.drawer.created', {
                   date: new Date(selectedTask.createdAt).toLocaleDateString(locale, {
@@ -1518,18 +1383,76 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                   }),
                 })}
               </span>
-              <button
+              <sg-button
+                variant="ghost"
+                size="sm"
                 onClick={() => handleDeleteTask(selectedTask.id)}
-                className="text-zinc-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 p-1.5 rounded transition-colors flex items-center gap-1"
                 title={tr('task-manager.drawer.delete-task')}
+                aria-label={tr('task-manager.drawer.delete-task')}
               >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                <Icon name="trash" />
+              </sg-button>
             </div>
           </aside>
         )}
       </div>
     </div>
+  )
+}
+
+/** A sidebar list entry: icon, name and open-task count. */
+function NavItem({
+  active,
+  icon,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean
+  icon: React.ReactNode
+  label: string
+  count: number
+  onClick: () => void
+}) {
+  return (
+    <sg-button
+      variant={active ? 'secondary' : 'ghost'}
+      block
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+    >
+      <span className="flex items-center justify-between gap-3 min-w-0" style={{ flex: 1 }}>
+        <span className="flex items-center gap-3 min-w-0">
+          {icon}
+          <span className="truncate">{label}</span>
+        </span>
+        {count > 0 && <sg-badge size="sm">{count}</sg-badge>}
+      </span>
+    </sg-button>
+  )
+}
+
+/** Star toggle; filled when the task is important. */
+function ImportantButton({
+  important,
+  title,
+  onClick,
+}: {
+  important: boolean
+  title: string
+  onClick: (e: React.MouseEvent) => void
+}) {
+  return (
+    <sg-button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      aria-pressed={important ? 'true' : 'false'}
+    >
+      <Icon name="star" filled={important} className={important ? 'text-sg-primary' : ''} />
+    </sg-button>
   )
 }
 
