@@ -27,6 +27,8 @@ export const TEST_BUNDLE: Bundle = {
       'task-manager.list.important': 'Important',
       'task-manager.list.planned': 'Planned',
       'task-manager.list.tasks': 'Tasks',
+      'task-manager.list.work': 'Work',
+      'task-manager.list.personal': 'Personal',
       'task-manager.list.subtitle.important': 'Prioritized items',
       'task-manager.list.subtitle.planned': 'Tasks with due dates',
       'task-manager.list.subtitle.tasks': 'All personal tasks',

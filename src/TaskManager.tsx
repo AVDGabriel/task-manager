@@ -91,7 +91,9 @@ const DEFAULT_DEMO_TASKS: Task[] = [
   },
 ]
 
+/** Saved by these names; only what people read is translated. */
 const DEFAULT_CUSTOM_LISTS = ['Work', 'Personal']
+const DEFAULT_LIST_KEYS: Record<string, string> = { Work: 'task-manager.list.work', Personal: 'task-manager.list.personal' }
 
 export const TaskManager: React.FC<TaskManagerProps> = ({
   apiBaseUrl = '',
@@ -101,6 +103,11 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
 }) => {
   const mfeBus = useMemo(() => resolveBus(), [])
   const { t: tr, locale } = useI18n(I18N_OPTIONS)
+  const listLabel = (name: string) => {
+    const key = DEFAULT_LIST_KEYS[name]
+    const text = key ? tr(key) : name
+    return text === key ? name : text
+  }
 
   // Every API call carries the host-issued ID token; the server ignores client-sent user ids.
   const apiFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
@@ -739,7 +746,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
         }
       default:
         return {
-          title: activeList,
+          title: listLabel(activeList),
           icon: <Icon name="folder" size={24} className="text-sg-primary shrink-0" />,
           subtitle: tr('task-manager.list.subtitle.custom'),
         }
@@ -889,7 +896,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         <NavItem
                           active={activeList === name}
                           icon={<Icon name="folder" className="text-sg-text-muted shrink-0" />}
-                          label={name}
+                          label={listLabel(name)}
                           count={count}
                           onClick={() => setActiveList(name)}
                         />
@@ -898,8 +905,8 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={(e: React.MouseEvent) => handleDeleteList(name, e)}
-                        title={tr('task-manager.list.delete', { name })}
-                        aria-label={tr('task-manager.list.delete', { name })}
+                        title={tr('task-manager.list.delete', { name: listLabel(name) })}
+                        aria-label={tr('task-manager.list.delete', { name: listLabel(name) })}
                         class="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
                       >
                         <Icon name="trash" size={14} />
@@ -934,8 +941,8 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                       variant="ghost"
                       size="sm"
                       onClick={(e: React.MouseEvent) => handleDeleteList(activeList, e)}
-                      title={tr('task-manager.list.delete', { name: activeList })}
-                      aria-label={tr('task-manager.list.delete', { name: activeList })}
+                      title={tr('task-manager.list.delete', { name: listLabel(activeList) })}
+                      aria-label={tr('task-manager.list.delete', { name: listLabel(activeList) })}
                     >
                       <Icon name="trash" />
                     </sg-button>
@@ -1120,7 +1127,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                         {activeList !== task.listName && task.listName && (
                           <span className="inline-flex items-center gap-1 truncate">
                             <Icon name="folder" size={12} className="shrink-0" />
-                            <span className="truncate">{task.listName}</span>
+                            <span className="truncate">{listLabel(task.listName)}</span>
                           </span>
                         )}
                       </div>
@@ -1351,7 +1358,7 @@ export const TaskManager: React.FC<TaskManagerProps> = ({
                     <option value="Tasks">{tr('task-manager.list.tasks')}</option>
                     {customLists.map((cl) => (
                       <option key={cl} value={cl}>
-                        {cl}
+                        {listLabel(cl)}
                       </option>
                     ))}
                   </SgSelectField>
